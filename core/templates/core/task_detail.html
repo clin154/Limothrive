@@ -1,0 +1,121 @@
+{% extends 'core/base.html' %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center">
+    <h2>{{ task.title }}</h2>
+    {% if user.role == 'manager' or user.role == 'admin' %}
+        {% if user.role == 'manager' and task.assigned_to.employee_profile.manager == user or user.role == 'admin' %}
+            <a href="{% url 'edit_task' task.id %}" class="btn btn-warning">
+                <i class="fas fa-edit me-1"></i>Edit Task
+            </a>
+        {% endif %}
+    {% endif %}
+</div>
+<div class="row">
+    <div class="col-md-8">
+        <div class="card mb-3">
+            <div class="card-body">
+                <h5 class="card-title">Details</h5>
+                <p><strong>Description:</strong> {{ task.description }}</p>
+                <p><strong>Assigned To:</strong> {{ task.assigned_to.username }}</p>
+                <p><strong>Assigned By:</strong> {{ task.assigned_by.username }}</p>
+                <p><strong>Priority:</strong> <span class="badge bg-{{ task.priority }}">{{ task.get_priority_display }}</span></p>
+                <p><strong>Due Date:</strong> {{ task.due_date|date:"M d, Y H:i" }}</p>
+                <p><strong>Status:</strong> 
+                    <span class="badge {% if task.status == 'completed' %}bg-success{% elif task.status == 'in_progress' %}bg-warning{% elif task.status == 'overdue' %}bg-danger{% else %}bg-secondary{% endif %}">
+                        {{ task.get_status_display }}
+                    </span>
+                </p>
+                <p><strong>Created:</strong> {{ task.created_at|date:"M d, Y H:i" }}</p>
+                <p><strong>Last Updated:</strong> {{ task.updated_at|date:"M d, Y H:i" }}</p>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">Updates</h5>
+                {% if user.role == 'employee' and task.assigned_to == user %}
+                    <form id="task-update-form" data-task-id="{{ task.id }}">
+                        {% csrf_token %}
+                        <div class="mb-3">
+                            <label for="status" class="form-label">Change Status</label>
+                            <select class="form-select" id="status" name="status">
+                                <option value="pending" {% if task.status == 'pending' %}selected{% endif %}>Pending</option>
+                                <option value="in_progress" {% if task.status == 'in_progress' %}selected{% endif %}>In Progress</option>
+                                <option value="completed" {% if task.status == 'completed' %}selected{% endif %}>Completed</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="comment" class="form-label">Comment (optional)</label>
+                            <textarea class="form-control" id="comment" rows="2"></textarea>
+                        </div>
+                        <button type="submit" class="btn btn-primary">Update Status</button>
+                    </form>
+                    <hr>
+                {% endif %}
+
+                <div id="updates-list">
+                    {% for update in updates %}
+                        <div class="border-bottom mb-2 pb-2">
+                            <strong>{{ update.user.username }}</strong> - {{ update.created_at|date:"M d, Y H:i" }}
+                            {% if update.status_change %}
+                                <span class="badge bg-info">Status changed to {{ update.get_status_change_display }}</span>
+                            {% endif %}
+                            {% if update.comment %}
+                                <p class="mb-0">{{ update.comment }}</p>
+                            {% endif %}
+                        </div>
+                    {% empty %}
+                        <p>No updates yet.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+
+        <!-- Attachments Section -->
+        <div class="card mt-4">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-paperclip me-2"></i>Attachments</h5>
+            </div>
+            <div class="card-body">
+                {% if attachments %}
+                    <ul class="list-group list-group-flush mb-3">
+                        {% for att in attachments %}
+                            <li class="list-group-item d-flex justify-content-between align-items-center">
+                                <div>
+                                    <i class="fas fa-file me-2"></i>
+                                    <a href="{{ att.file.url }}" target="_blank">{{ att.filename }}</a>
+                                    {% if att.description %}
+                                        <br><small class="text-muted">{{ att.description }}</small>
+                                    {% endif %}
+                                    <br><small class="text-muted">Uploaded by {{ att.uploaded_by.username }} on {{ att.uploaded_at|date:"M d, Y H:i" }}</small>
+                                </div>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% else %}
+                    <p class="text-muted">No attachments yet.</p>
+                {% endif %}
+
+                <!-- Upload form (visible to assigned employee, their manager, or admin) -->
+                {% if user == task.assigned_to or user.role == 'manager' and task.assigned_to.employee_profile.manager == user or user.role == 'admin' %}
+                    <form method="post" action="{% url 'upload_task_attachment' task.id %}" enctype="multipart/form-data" class="mt-3">
+                        {% csrf_token %}
+                        <div class="row g-2">
+                            <div class="col-md-6">
+                                <input type="file" name="file" class="form-control" required>
+                            </div>
+                            <div class="col-md-4">
+                                <input type="text" name="description" class="form-control" placeholder="Description (optional)">
+                            </div>
+                            <div class="col-md-2">
+                                <button type="submit" class="btn btn-primary w-100">Upload</button>
+                            </div>
+                        </div>
+                    </form>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

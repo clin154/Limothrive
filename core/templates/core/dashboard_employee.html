@@ -1,0 +1,296 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Employee Dashboard{% endblock %}
+
+{% block extra_css %}
+<style>
+    body::before {
+        content: '';
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(255, 255, 255, 0.4); /* light tint, image clearly visible */
+        z-index: -1;
+        pointer-events: none;
+    }
+    /* Glassmorphism cards: semi‑transparent with blur */
+    .card {
+        background: rgba(255, 255, 255, 0.75) !important;
+        backdrop-filter: blur(4px);
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.1);
+    }
+    .card-header {
+        background: rgba(255, 255, 255, 0.7) !important;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.05);
+    }
+    /* Stat cards: keep gradient but slightly transparent */
+    .stat-card {
+        background: linear-gradient(135deg, rgba(79, 70, 229, 0.9), rgba(129, 140, 248, 0.9)) !important;
+        backdrop-filter: none;
+        border: none;
+    }
+    /* Text remains black for readability */
+    body, p, h1, h2, h3, h4, h5, h6, .lead, .card-text, a:not(.btn) {
+        color: #000000 !important;
+    }
+    .list-group-item {
+        background: transparent !important;
+        border-bottom: 1px solid rgba(0, 0, 0, 0.1);
+    }
+    .text-muted {
+        color: #333333 !important;
+    }
+    .btn-light {
+        background: rgba(255, 255, 255, 0.9);
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-tachometer-alt me-2"></i>My Dashboard</h2>
+</div>
+
+<!-- Stats Cards -->
+<div class="row g-4 mb-5">
+    <div class="col-md-3">
+        <div class="card stat-card text-white">
+            <div class="card-body">
+                <div class="stat-icon"><i class="fas fa-hourglass-half"></i></div>
+                <div class="stat-value">{{ pending_tasks }}</div>
+                <div class="stat-label">Pending</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card text-white">
+            <div class="card-body">
+                <div class="stat-icon"><i class="fas fa-spinner"></i></div>
+                <div class="stat-value">{{ in_progress_tasks }}</div>
+                <div class="stat-label">In Progress</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card text-white">
+            <div class="card-body">
+                <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+                <div class="stat-value">{{ completed_tasks }}</div>
+                <div class="stat-label">Completed</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card text-white">
+            <div class="card-body">
+                <div class="stat-icon"><i class="fas fa-exclamation-triangle"></i></div>
+                <div class="stat-value">{{ overdue_tasks }}</div>
+                <div class="stat-label">Overdue</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts & Notifications Row -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-chart-pie me-2"></i>My Task Status</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="taskChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-bell me-2"></i>Recent Notifications</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    {% for notif in recent_notifications %}
+                        <li class="list-group-item">
+                            <a href="{% if notif.link %}{{ notif.link }}{% else %}#{% endif %}">{{ notif.message }}</a>
+                            <br>
+                            <small class="text-muted">{{ notif.created_at|timesince }} ago</small>
+                        </li>
+                    {% empty %}
+                        <li class="list-group-item text-muted">No new notifications.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Activity Row -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-history me-2"></i>My Task Updates</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    {% for update in task_updates %}
+                        <li class="list-group-item">
+                            <strong>{{ update.task.title }}</strong> changed to
+                            <span class="badge 
+                                {% if update.status_change == 'completed' %}bg-success
+                                {% elif update.status_change == 'in_progress' %}bg-warning
+                                {% elif update.status_change == 'overdue' %}bg-danger
+                                {% else %}bg-secondary{% endif %}">
+                                {{ update.get_status_change_display }}
+                            </span>
+                            <span class="text-muted float-end">{{ update.created_at|timesince }} ago</span>
+                        </li>
+                    {% empty %}
+                        <li class="list-group-item text-muted">No task updates yet.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-graduation-cap me-2"></i>Recent Training</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    {% for comp in training_completions %}
+                        <li class="list-group-item">
+                            Completed <strong>{{ comp.module.title }}</strong>
+                            <span class="text-muted float-end">{{ comp.completed_at|timesince }} ago</span>
+                        </li>
+                    {% empty %}
+                        <li class="list-group-item text-muted">No training completed yet.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Upcoming Tasks & Training Modules -->
+<div class="row">
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-calendar-alt me-2"></i>Upcoming Tasks</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    {% for task in upcoming_tasks %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <a href="{% url 'task_detail' task.id %}" class="fw-bold">{{ task.title }}</a>
+                                <br>
+                                <small class="text-muted">Due: {{ task.due_date|date:"M d, Y H:i" }}</small>
+                            </div>
+                            <span class="badge 
+                                {% if task.priority == 'high' %}bg-danger
+                                {% elif task.priority == 'medium' %}bg-warning
+                                {% else %}bg-info{% endif %}">
+                                {{ task.get_priority_display }}
+                            </span>
+                        </li>
+                    {% empty %}
+                        <li class="list-group-item text-muted">No upcoming tasks.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6 mb-4">
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0"><i class="fas fa-graduation-cap me-2"></i>Training Modules</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    {% for module in training_modules %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <a href="{{ module.content_url }}" target="_blank" class="fw-bold">{{ module.title }}</a>
+                                <br>
+                                <small class="text-muted">{{ module.description|truncatewords:10 }}</small>
+                            </div>
+                            {% if module.id in completed_ids %}
+                                <span class="badge bg-success"><i class="fas fa-check me-1"></i>Completed</span>
+                            {% else %}
+                                <button class="btn btn-sm btn-primary complete-training" data-id="{{ module.id }}">
+                                    <i class="fas fa-check-circle me-1"></i>Mark Complete
+                                </button>
+                            {% endif %}
+                        </li>
+                    {% empty %}
+                        <li class="list-group-item text-muted">No training assigned.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Task status chart
+    const ctx = document.getElementById('taskChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: {{ chart_labels|safe }},
+            datasets: [{
+                data: {{ chart_data|safe }},
+                backgroundColor: ['#6c757d', '#ffc107', '#28a745', '#dc3545'],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { position: 'bottom' }
+            }
+        }
+    });
+
+    // Complete training buttons
+    const completeButtons = document.querySelectorAll('.complete-training');
+    completeButtons.forEach(button => {
+        button.addEventListener('click', function() {
+            const moduleId = this.dataset.id;
+            const csrftoken = document.querySelector('[name=csrfmiddlewaretoken]')?.value;
+
+            fetch(`/training/${moduleId}/complete/`, {
+                method: 'POST',
+                headers: {
+                    'X-CSRFToken': csrftoken,
+                    'Content-Type': 'application/json'
+                }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    // Replace button with completed badge
+                    const badge = document.createElement('span');
+                    badge.className = 'badge bg-success';
+                    badge.innerHTML = '<i class="fas fa-check me-1"></i>Completed';
+                    this.parentNode.replaceChild(badge, this);
+                } else {
+                    alert('Error: ' + (data.error || 'Could not mark as complete.'));
+                }
+            });
+        });
+    });
+});
+</script>
+{% endblock %}

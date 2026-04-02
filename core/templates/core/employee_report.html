@@ -1,0 +1,77 @@
+{% extends 'core/base.html' %}
+
+{% block content %}
+<h2>Performance Report: {{ employee.username }}</h2>
+<div class="row mt-4">
+    <div class="col-md-3">
+        <div class="card text-white bg-info mb-3">
+            <div class="card-body">
+                <h5 class="card-title">Total Tasks</h5>
+                <p class="card-text display-6">{{ total_tasks }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-success mb-3">
+            <div class="card-body">
+                <h5 class="card-title">Completed</h5>
+                <p class="card-text display-6">{{ completed_tasks }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-danger mb-3">
+            <div class="card-body">
+                <h5 class="card-title">Overdue</h5>
+                <p class="card-text display-6">{{ overdue_tasks }}</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-white bg-primary mb-3">
+            <div class="card-body">
+                <h5 class="card-title">On-time Completion</h5>
+                <p class="card-text display-6">{{ on_time_completion }}</p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <h4>Training Progress</h4>
+        <p>Completed: {{ completed_trainings }} / {{ total_trainings }}</p>
+        <div class="progress mb-3">
+            <div class="progress-bar bg-success" style="width: {% widthratio completed_trainings total_trainings 100 %}%"></div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <h4>Recent Activity (Last 30 days)</h4>
+        <p>Tasks completed: {{ recent_completions }}</p>
+    </div>
+</div>
+
+<h4 class="mt-4">Task List</h4>
+<table class="table">
+    <thead>
+        <tr>
+            <th>Title</th>
+            <th>Status</th>
+            <th>Due Date</th>
+            <th>Completed On</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for task in tasks %}
+        <tr>
+            <td>{{ task.title }}</td>
+            <td>{{ task.get_status_display }}</td>
+            <td>{{ task.due_date|date }}</td>
+            <td>{% if task.status == 'completed' %}{{ task.updated_at|date }}{% else %}-{% endif %}</td>
+        </tr>
+        {% endfor %}
+    </tbody>
+</table>
+
+<a href="{% url 'export_report_csv' employee.id %}" class="btn btn-primary">Export as CSV</a>
+{% endblock %}

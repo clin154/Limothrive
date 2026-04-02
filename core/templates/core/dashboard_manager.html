@@ -1,0 +1,312 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Manager Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h2><i class="fas fa-tachometer-alt me-2"></i>Manager Dashboard</h2>
+    <div>
+        <a href="{% url 'manager_create_employee' %}" class="btn btn-success me-2">
+            <i class="fas fa-user-plus me-1"></i>Add Employee
+        </a>
+        <a href="{% url 'create_task' %}" class="btn btn-primary">
+            <i class="fas fa-plus me-1"></i>Assign Task
+        </a>
+    </div>
+</div>
+
+<!-- Stats Cards -->
+<div class="row g-4 mb-5">
+    <div class="col-md-3">
+        <div class="card stat-card bg-primary text-white">
+            <div class="card-body">
+                <div class="stat-icon"><i class="fas fa-hourglass-half"></i></div>
+                <div class="stat-value">{{ pending_tasks }}</div>
+                <div class="stat-label">Pending</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card bg-warning text-white">
+            <div class="card-body">
+                <div class="stat-icon"><i class="fas fa-spinner"></i></div>
+                <div class="stat-value">{{ in_progress_tasks }}</div>
+                <div class="stat-label">In Progress</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card bg-success text-white">
+            <div class="card-body">
+                <div class="stat-icon"><i class="fas fa-check-circle"></i></div>
+                <div class="stat-value">{{ completed_tasks }}</div>
+                <div class="stat-label">Completed</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card stat-card bg-danger text-white">
+            <div class="card-body">
+                <div class="stat-icon"><i class="fas fa-exclamation-triangle"></i></div>
+                <div class="stat-value">{{ overdue_tasks }}</div>
+                <div class="stat-label">Overdue</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts & Upcoming Deadlines Row -->
+<div class="row mb-4">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-chart-pie me-2"></i>Team Task Distribution</h5>
+            </div>
+            <div class="card-body">
+                <canvas id="taskChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-clock me-2"></i>Upcoming Deadlines (Next 7 Days)</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    {% for task in upcoming_deadlines %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <a href="{% url 'task_detail' task.id %}" class="fw-bold">{{ task.title }}</a>
+                                <br>
+                                <small class="text-muted">{{ task.assigned_to.username }} – Due {{ task.due_date|date:"M d, H:i" }}</small>
+                            </div>
+                            <span class="badge 
+                                {% if task.priority == 'high' %}bg-danger
+                                {% elif task.priority == 'medium' %}bg-warning
+                                {% else %}bg-info{% endif %}">
+                                {{ task.get_priority_display }}
+                            </span>
+                        </li>
+                    {% empty %}
+                        <li class="list-group-item text-muted">No upcoming deadlines.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Team Task Summary -->
+<div class="card mb-4">
+    <div class="card-header bg-white">
+        <h5 class="mb-0"><i class="fas fa-users me-2"></i>Team Task Summary</h5>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-sm table-hover">
+                <thead>
+                    <tr>
+                        <th>Employee</th>
+                        <th>Pending</th>
+                        <th>In Progress</th>
+                        <th>Completed</th>
+                        <th>Overdue</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in team_summary %}
+                    <tr>
+                        <td>{{ item.employee.username }}</td>
+                        <td><span class="badge bg-secondary">{{ item.pending }}</span></td>
+                        <td><span class="badge bg-warning">{{ item.in_progress }}</span></td>
+                        <td><span class="badge bg-success">{{ item.completed }}</span></td>
+                        <td><span class="badge bg-danger">{{ item.overdue }}</span></td>
+                        <td><a href="{% url 'employee_report' item.employee.id %}" class="btn btn-sm btn-outline-primary">View Report</a></td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Activity -->
+<div class="card mb-4">
+    <div class="card-header bg-white">
+        <h5 class="mb-0"><i class="fas fa-history me-2"></i>Recent Team Activity</h5>
+    </div>
+    <div class="card-body">
+        <ul class="list-group list-group-flush">
+            {% for update in recent_activity %}
+                <li class="list-group-item">
+                    <i class="fas fa-user-circle me-2 text-primary"></i>
+                    <strong>{{ update.user.username }}</strong> updated task
+                    <a href="{% url 'task_detail' update.task.id %}">"{{ update.task.title }}"</a>
+                    to <span class="badge 
+                        {% if update.status_change == 'completed' %}bg-success
+                        {% elif update.status_change == 'in_progress' %}bg-warning
+                        {% elif update.status_change == 'overdue' %}bg-danger
+                        {% else %}bg-secondary{% endif %}">
+                        {{ update.get_status_change_display }}
+                    </span>
+                    <span class="text-muted float-end">{{ update.created_at|timesince }} ago</span>
+                </li>
+            {% empty %}
+                <li class="list-group-item text-muted">No recent activity.</li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+
+<!-- All Assigned Tasks -->
+<div class="card mb-4">
+    <div class="card-header bg-white d-flex justify-content-between align-items-center">
+        <h5 class="mb-0"><i class="fas fa-tasks me-2"></i>All Assigned Tasks</h5>
+        <a href="{% url 'task_list' %}" class="btn btn-sm btn-outline-primary">View All</a>
+    </div>
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                    <tr>
+                        <th>Employee</th>
+                        <th>Task</th>
+                        <th>Priority</th>
+                        <th>Due Date</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for task in tasks %}
+                    <tr>
+                        <td>
+                            <i class="fas fa-user-circle me-2 text-primary"></i>{{ task.assigned_to.username }}
+                        </td>
+                        <td>{{ task.title }}</td>
+                        <td>
+                            <span class="badge 
+                                {% if task.priority == 'high' %}bg-danger
+                                {% elif task.priority == 'medium' %}bg-warning
+                                {% else %}bg-info{% endif %}">
+                                {{ task.get_priority_display }}
+                            </span>
+                        </td>
+                        <td>{{ task.due_date|date:"M d, Y H:i" }}</td>
+                        <td>
+                            <span class="badge 
+                                {% if task.status == 'completed' %}bg-success
+                                {% elif task.status == 'in_progress' %}bg-warning
+                                {% elif task.status == 'overdue' %}bg-danger
+                                {% else %}bg-secondary{% endif %}">
+                                {{ task.get_status_display }}
+                            </span>
+                        </td>
+                        <td>
+                            <a href="{% url 'task_detail' task.id %}" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-eye"></i> View
+                            </a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center text-muted py-4">No tasks assigned.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Tasks & Employees -->
+<div class="row">
+    <div class="col-md-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header bg-white">
+                <h5 class="mb-0"><i class="fas fa-clock me-2"></i>Recently Created Tasks</h5>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    {% for task in recent_tasks %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <a href="{% url 'task_detail' task.id %}" class="fw-bold text-decoration-none">{{ task.title }}</a>
+                                <br>
+                                <small class="text-muted">Assigned to: {{ task.assigned_to.username }}</small>
+                            </div>
+                            <span class="badge 
+                                {% if task.status == 'pending' %}bg-secondary
+                                {% elif task.status == 'in_progress' %}bg-warning
+                                {% elif task.status == 'completed' %}bg-success
+                                {% elif task.status == 'overdue' %}bg-danger
+                                {% endif %}">
+                                {{ task.get_status_display }}
+                            </span>
+                        </li>
+                    {% empty %}
+                        <li class="list-group-item text-muted">No recent tasks.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-6 mb-4">
+        <div class="card h-100">
+            <div class="card-header bg-white d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-users me-2"></i>Your Employees</h5>
+                <a href="{% url 'manager_create_employee' %}" class="btn btn-sm btn-outline-success">
+                    <i class="fas fa-plus me-1"></i>Add
+                </a>
+            </div>
+            <div class="card-body">
+                <ul class="list-group list-group-flush">
+                    {% for emp in employees %}
+                        <li class="list-group-item d-flex justify-content-between align-items-center">
+                            <div>
+                                <i class="fas fa-user-circle me-2 text-primary"></i>{{ emp.username }}
+                                <br>
+                                <small class="text-muted">{{ emp.email }}</small>
+                            </div>
+                            <a href="{% url 'employee_report' emp.id %}" class="btn btn-sm btn-outline-primary">
+                                <i class="fas fa-chart-bar"></i> Report
+                            </a>
+                        </li>
+                    {% empty %}
+                        <li class="list-group-item text-muted">No employees assigned.</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const ctx = document.getElementById('taskChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'pie',
+        data: {
+            labels: {{ chart_labels|safe }},
+            datasets: [{
+                data: {{ chart_data|safe }},
+                backgroundColor: ['#6c757d', '#ffc107', '#28a745', '#dc3545'],
+                borderWidth: 0
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: { position: 'bottom' }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

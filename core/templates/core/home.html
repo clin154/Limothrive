@@ -1,0 +1,534 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Home{% endblock %}
+
+{% block extra_css %}
+<style>
+    
+    body {
+        background-color: #f9fafb;
+        color: #0b0b0b;
+    }
+    body::before {
+        display: none;
+    }
+
+    
+    body, p, h1, h2, h3, h4, h5, h6, .lead, .card-text, a:not(.btn) {
+        color: #2f3134 !important;
+        text-shadow: none;
+    }
+    .text-muted {
+        color: #6b7280 !important;
+    }
+    .timeline-step .card {
+        background: white;
+        border: none;
+        border-radius: 1.5rem;      /* already soft */
+        box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.1);
+        transition: all 0.3s ease;
+        padding: 1.2rem;             /* reduced from 1.5rem */
+    }
+    .timeline-step .card:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 15px 25px -10px rgba(26, 26, 28, 0.25);
+    }
+    .timeline-step .rounded-circle {
+        width: 60px;                  /* reduced from 70px */
+        height: 60px;
+        font-size: 1.5rem;            /* adjusted */
+        margin-bottom: 1rem;           /* reduced from 1.5rem */
+        background: linear-gradient(135deg, #8b8a93, #65656b) !important;
+        box-shadow: 0 8px 12px -5px rgba(79, 70, 229, 0.3);
+        transition: transform 0.3s ease;
+        color: white !important;
+    }
+    .timeline-step .card:hover .rounded-circle {
+        transform: scale(1.05) rotate(2deg);
+    }
+    .timeline-step h4 {
+        font-size: 1.2rem;             /* slightly smaller */
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+    }
+    .timeline-step p {
+        font-size: 0.9rem;             /* smaller text */
+        color: #4b5563 !important;
+        line-height: 1.5;
+    }
+
+    /* Feature Cards */
+    .feature-card {
+        background: white;
+        border-radius: 1.5rem;
+        box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.1);
+        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        position: relative;
+        overflow: hidden;
+        height: 100%;
+        padding: 1.5rem;               /* reduced from 1.8rem */
+    }
+    .feature-card:hover {
+        transform: translateY(-5px) scale(1.01);
+        box-shadow: 0 20px 30px -12px rgba(79, 70, 229, 0.3);
+    }
+    .feature-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, #d0d0dc, #b3b3b7);
+        transform: scaleX(0);
+        transition: transform 0.3s ease;
+        transform-origin: left;
+    }
+    .feature-card:hover::before {
+        transform: scaleX(1);
+    }
+    .feature-icon-wrapper {
+        width: 60px;                   /* reduced from 70px */
+        height: 60px;
+        background: #f3f4f6;
+        border-radius: 1.2rem;          /* slightly smaller radius */
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.3s ease;
+        margin-bottom: 1rem;            /* reduced from 1.2rem */
+        box-shadow: 0 4px 10px -4px rgba(0,0,0,0.1);
+    }
+    .feature-card:hover .feature-icon-wrapper {
+        background: linear-gradient(135deg, #c8c8ca 0%, #ec8022 100%);
+        transform: scale(1.1) rotate(3deg);
+        box-shadow: 0 12px 20px -8px rgba(79, 70, 229, 0.4);
+    }
+    .feature-icon {
+        font-size: 1.8rem;              /* reduced from 2.2rem */
+        color: #e3903d;
+        transition: all 0.3s ease;
+    }
+    .feature-card:hover .feature-icon {
+        color: white;
+    }
+    .feature-card h3 {
+        font-size: 1.2rem;              /* slightly smaller */
+        font-weight: 600;
+        margin-bottom: 0.5rem;
+    }
+    .feature-card p {
+        font-size: 0.9rem;              /* smaller text */
+        color: #21201e !important;
+        line-height: 1.5;
+        margin-bottom: 0;
+    }
+
+    /* Testimonial Cards */
+    .card.testimonial-card {
+        background: white;
+        border: none;
+        border-radius: 1.5rem;
+        box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.1);
+        transition: all 0.3s ease;
+    }
+    .card.testimonial-card:hover {
+        transform: scale(1.01) translateY(-3px);
+        box-shadow: 0 15px 30px -10px rgba(79, 70, 229, 0.2);
+    }
+    .testimonial-card .lead {
+        font-size: 1rem;                 /* slightly smaller */
+        font-style: italic;
+        position: relative;
+    }
+    .testimonial-card .lead::before {
+        content: '\201C';
+        font-size: 2rem;                 /* reduced from 4rem */
+        color: #f49529;
+        opacity: 0.2;
+        position: absolute;
+        top: -1rem;
+        left: -0.5rem;
+    }
+    .testimonial-card .fas.fa-star {
+        font-size: 1rem;                  /* smaller stars */
+        color: #fbbf24 !important;
+        filter: drop-shadow(0 2px 4px rgba(245, 158, 11, 0.2));
+    }
+    .testimonial-card .card-body {
+        padding: 2rem !important;          /* keep some space */
+    }
+    .testimonial-card .text-muted {
+        font-size: 0.85rem;
+    }
+
+    /* Statistics Circles */
+    .stat-circle {
+        width: 70px;                      /* reduced from 80px */
+        height: 70px;
+        font-size: 1.8rem;                 /* adjusted */
+        background: linear-gradient(145deg, #f87321, #f86a36ec);
+        box-shadow: 0 8px 15px -5px rgba(79, 70, 229, 0.3), 0 0 0 2px rgba(255,255,255,0.5) inset;
+        transition: all 0.3s ease;
+        margin-bottom: 0.75rem;            /* reduced */
+        color: white !important;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .stat-circle:hover {
+        transform: scale(1.05) rotate(3deg);
+        box-shadow: 0 12px 20px -5px rgba(229, 138, 41, 0.4), 0 0 0 3px rgba(229, 155, 35, 0.7) inset;
+    }
+    .stat-number {
+        font-size: 2rem;                   
+        font-weight: 700;
+        line-height: 1.2;
+        color: #1f2937 !important;
+    }
+    .stat-number + p {
+        font-size: 0.9rem;                  
+    }
+
+    /* Section backgrounds */
+    .bg-light {
+        background-color: #f3f4f6 !important;
+    }
+
+    /* Section titles */
+    h2.display-5 {
+        font-size: 2.2rem;                 /* slightly smaller */
+        color: #1f2937 !important;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        margin-bottom: 2rem !important;
+    }
+
+    /* Split hero custom styles (unchanged) */
+    .hero-left {
+        padding: 2rem;
+    }
+    .hero-right {
+        background: rgba(235, 79, 22, 0.2);
+        backdrop-filter: blur(10px);
+        border-radius: 2rem;
+        padding: 2rem;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    @media (max-width: 991.98px) {
+        .hero-right {
+            margin-top: 2rem;
+        }
+    }
+
+    /* Timeline connector lines – adjust position */
+    .timeline-step {
+        position: relative;
+    }
+    .timeline-step:not(:last-child)::after {
+        content: '';
+        position: absolute;
+        top: 35px;                        /* adjusted for smaller circles */
+        right: -30px;
+        width: 60px;
+        height: 2px;
+        background: linear-gradient(90deg, #f09431, #e89623);
+        display: none;
+    }
+    @media (min-width: 768px) {
+        .timeline-step:not(:last-child)::after {
+            display: block;
+        }
+    }
+
+    /* Buttons (pulse effect) */
+    .pulse-btn {
+        animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+        0% { box-shadow: 0 0 0 0 rgba(188, 187, 206, 0.7); }
+        70% { box-shadow: 0 0 0 15px rgba(79, 70, 229, 0); }
+        100% { box-shadow: 0 0 0 0 rgba(79, 70, 229, 0); }
+    }
+
+    /* Floating shape animation */
+    .floating-shape {
+        animation: float 6s ease-in-out infinite;
+    }
+    @keyframes float {
+        0% { transform: translateY(0px); }
+        50% { transform: translateY(-20px); }
+        100% { transform: translateY(0px); }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Split Hero Section -->
+<section class="position-relative overflow-hidden" style="background: linear-gradient(135deg, #4f46e5 0%, #818cf8 100%); color: white; padding: 4rem 0;">
+    <div class="container">
+        <div class="row align-items-center min-vh-50">
+            <div class="col-lg-6 hero-left">
+                <h1 class="display-3 fw-bold mb-4" style="letter-spacing: -0.02em; color: white !important;">Empower Your Team with LimoThrive</h1>
+                <p class="lead mb-4 opacity-90" style="color: white !important;">A modern web-based system for task management, performance tracking, and employee development.</p>
+                {% if not user.is_authenticated %}
+                    <a href="{% url 'login' %}" class="btn btn-light btn-lg px-5 py-3 pulse-btn" style="border-radius: 2rem; box-shadow: 0 4px 6px rgba(0,0,0,0.1); color: #1f2937 !important;">
+                        <i class="fas fa-rocket me-2"></i>Get Started
+                    </a>
+                {% else %}
+                    <a href="{% url 'dashboard' %}" class="btn btn-light btn-lg px-5 py-3 pulse-btn" style="border-radius: 2rem; box-shadow: 0 4px 6px rgba(0,0,0,0.1); color: #1f2937 !important;">
+                        <i class="fas fa-tachometer-alt me-2"></i>Go to Dashboard
+                    </a>
+                {% endif %}
+            </div>
+            <div class="col-lg-6 hero-right">
+                <div class="text-center floating-shape">
+                    <i class="fas fa-tasks fa-8x opacity-50" style="color: white;"></i>
+                    <i class="fas fa-users fa-6x ms-3 opacity-30" style="color: white;"></i>
+                    <i class="fas fa-chart-line fa-7x mt-3 d-block opacity-40" style="color: white;"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="position-absolute top-0 start-0 w-100 h-100 opacity-10" style="background: repeating-linear-gradient(45deg, transparent, transparent 20px, rgba(255,255,255,0.1) 20px, rgba(255,255,255,0.1) 40px); pointer-events: none;"></div>
+</section>
+
+<!-- Statistics Section with Counters -->
+<section class="py-5">
+    <div class="container">
+        <div class="row text-center g-4">
+            <div class="col-md-3 col-6">
+                <div class="stat-circle mx-auto">
+                    <i class="fas fa-tasks"></i>
+                </div>
+                <div class="stat-number" data-target="{{ tasks_completed }}">0</div>
+                <p class="text-muted">Tasks Completed</p>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="stat-circle mx-auto">
+                    <i class="fas fa-users"></i>
+                </div>
+                <div class="stat-number" data-target="{{ active_users }}">0</div>
+                <p class="text-muted">Active Users</p>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="stat-circle mx-auto">
+                    <i class="fas fa-graduation-cap"></i>
+                </div>
+                <div class="stat-number" data-target="{{ training_modules_count }}">0</div>
+                <p class="text-muted">Training Modules</p>
+            </div>
+            <div class="col-md-3 col-6">
+                <div class="stat-circle mx-auto">
+                    <i class="fas fa-star"></i>
+                </div>
+                <div class="stat-number" data-target="{{ satisfaction_rate }}">0</div>
+                <p class="text-muted">Satisfaction Rate</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- How It Works Section -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <h2 class="text-center display-5 fw-bold mb-5">How It Works</h2>
+        <div class="row justify-content-center">
+            <div class="col-md-10">
+                <div class="row">
+                    <div class="col-md-4 timeline-step text-center">
+                        <div class="card">
+                            <div class="rounded-circle d-inline-flex align-items-center justify-content-center">1</div>
+                            <h4 class="fw-bold">Sign Up</h4>
+                            <p class="text-muted">Create your account in seconds. Choose your role or let your manager assign it.</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4 timeline-step text-center">
+                        <div class="card">
+                            <div class="rounded-circle d-inline-flex align-items-center justify-content-center" style="background: linear-gradient(135deg, #10b981, #34d399);">2</div>
+                            <h4 class="fw-bold">Assign & Track</h4>
+                            <p class="text-muted">Managers assign tasks with deadlines. Employees update progress in real time.</p>
+                        </div>
+                    </div>
+                    <div class="col-md-4 timeline-step text-center">
+                        <div class="card">
+                            <div class="rounded-circle d-inline-flex align-items-center justify-content-center" style="background: linear-gradient(135deg, #3b82f6, #60a5fa);">3</div>
+                            <h4 class="fw-bold">Grow & Improve</h4>
+                            <p class="text-muted">Access training modules, view performance reports, and celebrate achievements.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Features Section -->
+<section class="py-5" id="features">
+    <div class="container">
+        <h2 class="text-center display-5 fw-bold mb-5">Key Features</h2>
+        <div class="row g-4">
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <div class="feature-icon-wrapper">
+                        <i class="fas fa-tasks feature-icon"></i>
+                    </div>
+                    <h3>Task Assignment</h3>
+                    <p>Easily assign tasks with priorities, deadlines, and detailed instructions.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <div class="feature-icon-wrapper">
+                        <i class="fas fa-chart-line feature-icon"></i>
+                    </div>
+                    <h3>Real-Time Tracking</h3>
+                    <p>Monitor progress instantly and receive updates on task status changes.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <div class="feature-icon-wrapper">
+                        <i class="fas fa-chart-pie feature-icon"></i>
+                    </div>
+                    <h3>Performance Analytics</h3>
+                    <p>Generate detailed reports to evaluate employee productivity.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <div class="feature-icon-wrapper">
+                        <i class="fas fa-graduation-cap feature-icon"></i>
+                    </div>
+                    <h3>Training Modules</h3>
+                    <p>Access training materials to improve skills and knowledge.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <div class="feature-icon-wrapper">
+                        <i class="fas fa-bell feature-icon"></i>
+                    </div>
+                    <h3>Notifications</h3>
+                    <p>Stay informed about new tasks, deadlines, and updates.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="feature-card">
+                    <div class="feature-icon-wrapper">
+                        <i class="fas fa-shield-alt feature-icon"></i>
+                    </div>
+                    <h3>Secure & Scalable</h3>
+                    <p>Role-based access and data protection for organizational growth.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Testimonial Carousel -->
+<section class="py-5 bg-light">
+    <div class="container">
+        <h2 class="text-center display-5 fw-bold mb-5">What Our Users Say</h2>
+        <div id="testimonialCarousel" class="carousel slide" data-bs-ride="carousel">
+            <div class="carousel-inner">
+                {% for testimonial in testimonials %}
+                <div class="carousel-item {% if forloop.first %}active{% endif %}">
+                    <div class="card testimonial-card mx-auto" style="max-width: 700px;">
+                        <div class="card-body p-5 text-center">
+                            <div class="d-flex justify-content-center mb-3">
+                                <i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i><i class="fas fa-star"></i>
+                            </div>
+                            <p class="lead">"{{ testimonial.quote }}"</p>
+                            <div class="d-flex align-items-center justify-content-center mt-4">
+                                <i class="fas fa-user-circle fa-2x me-3" style="color: #4f46e5;"></i>
+                                <div class="text-start">
+                                    <h6 class="mb-0">{{ testimonial.user.get_full_name|default:testimonial.user.username }}</h6>
+                                    <small class="text-muted">
+                                        {{ testimonial.user.get_role_display }},
+                                        {{ testimonial.user.employee_profile.department|default:"Company" }}
+                                    </small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% empty %}
+                <div class="carousel-item active">
+                    <div class="card testimonial-card mx-auto" style="max-width: 700px;">
+                        <div class="card-body p-5 text-center">
+                            <p class="lead">No testimonials available yet.</p>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            <button class="carousel-control-prev" type="button" data-bs-target="#testimonialCarousel" data-bs-slide="prev">
+                <span class="carousel-control-prev-icon" aria-hidden="true"></span>
+                <span class="visually-hidden">Previous</span>
+            </button>
+            <button class="carousel-control-next" type="button" data-bs-target="#testimonialCarousel" data-bs-slide="next">
+                <span class="carousel-control-next-icon" aria-hidden="true"></span>
+                <span class="visually-hidden">Next</span>
+            </button>
+        </div>
+    </div>
+</section>
+
+<!-- Call to Action -->
+<section class="py-5" style="background: linear-gradient(135deg, #4f46e5 0%, #818cf8 100%); color: white;">
+    <div class="container text-center">
+        <h2 class="display-5 fw-bold mb-4" style="color: white !important;">Ready to Empower Your Team?</h2>
+        <p class="lead mb-4" style="color: white !important;">Join hundreds of companies already using LimoThrive to boost productivity and engagement.</p>
+        {% if not user.is_authenticated %}
+            <a href="{% url 'register' %}" class="btn btn-light btn-lg px-5 py-3 pulse-btn" style="border-radius: 2rem; box-shadow: 0 4px 6px rgba(0,0,0,0.1); color: #1f2937 !important;">
+                <i class="fas fa-user-plus me-2"></i>Sign Up Free
+            </a>
+        {% else %}
+            <a href="{% url 'dashboard' %}" class="btn btn-light btn-lg px-5 py-3 pulse-btn" style="border-radius: 2rem; box-shadow: 0 4px 6px rgba(0,0,0,0.1); color: #1f2937 !important;">
+                <i class="fas fa-tachometer-alt me-2"></i>Go to Dashboard
+            </a>
+        {% endif %}
+    </div>
+</section>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    // Counter animation when elements come into view
+    const counters = document.querySelectorAll('.stat-number');
+    const speed = 200;
+
+    const animateCounter = (counter) => {
+        const updateCount = () => {
+            const target = +counter.getAttribute('data-target');
+            const count = +counter.innerText;
+
+            const increment = target / speed;
+
+            if (count < target) {
+                counter.innerText = Math.ceil(count + increment);
+                setTimeout(updateCount, 10);
+            } else {
+                counter.innerText = target;
+            }
+        }
+        updateCount();
+    };
+
+    const observer = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                animateCounter(entry.target);
+                observer.unobserve(entry.target);
+            }
+        });
+    }, { threshold: 0.5 });
+
+    counters.forEach(counter => observer.observe(counter));
+</script>
+{% endblock %}
